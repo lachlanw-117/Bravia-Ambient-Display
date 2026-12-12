@@ -1,8 +1,9 @@
 # Household notices
 
 The installed display-only feature shows HA-approved notices below weather.
-The user confirmed both natural notice rows on 14 November 2026. PR #8 remains
-open and unmerged by request. Exact component revisions and scoped evidence are
+The user confirmed both natural notice rows on 14 November 2026. PR #8 merged
+on 18 November; this does not establish additional device acceptance.
+Exact component revisions and scoped evidence are
 in the [dated trial](docs/history/household-alerts-2026-11-14.md); current evidence
 limits are in [validation](VALIDATION.md).
 
@@ -15,12 +16,31 @@ source inventory. No private inbox, HA evidence or phone routing records reach T
 The [trial record](docs/history/household-alerts-2026-11-14.md) distinguishes
 companion branch work from the installed HA revision and its acceptance limits.
 
+### Repository boundary
+
+The HA project owns household sources and their evidence, occurrence lifecycle,
+destination routing, dashboard and phone presentation, and the versioned,
+TV-filtered data it provides. This project owns the read-only host adapter,
+validation, sanitisation, caching and freshness, TV presentation, and the
+screensaver app lifecycle. HA retains the underlying diagnostics; the host does
+not expose raw evidence or phone routing through the TV feed. The host currently
+derives a grouped update title and count from HA data, so changes to that
+presentation must preserve the meaning and uncertainty of the shared evidence.
+
+Review and test changes to the shared contract in both repositories, including
+schema, field meanings, missing data, freshness and compatibility with existing
+consumers and retained snapshots. Plan a compatible rollout and verify each
+deployed revision; approval for a change or deployment in one project does not
+approve deployment in the other. Each live deployment requires its own approval.
+
 The bottom-right sidebar shows up to three two-line titles, ordered by important,
 warning, info; ties use oldest first detection, then occurrence identity. Titles
 wrap/ellipsise at existing readable type size. Additional items show
-`+N more · View in HA`, without paging. Grouped upgrades use one distinct-component
-count, preserving HA's last-confirmed details, with uncertainty wording as needed.
-An uncertain upgrade record with no retained components says “Update status uncertain”.
+`+N more · View in HA`, without paging. Grouped upgrades count distinct
+components whose current evidence is `on`; retained historical details alone
+do not establish an available update. Missing, conflicting or unknown evidence
+adds incomplete-coverage wording when a current update is counted. A record
+without any currently confirmed update says “Update status uncertain”.
 Marker colours use the established warm/green palette; severity titles retain
 the actual condition text. Accessibility includes the full received notice titles.
 
@@ -74,6 +94,28 @@ empty snapshot removes previous items. An unavailable newly restarted host canno
 erase the TV's retained last-known snapshot. Faults are not resolved locally.
 Events expire at HA's deadline even offline, independently of their active flag.
 
+### Accepted local-network transport risk
+
+On 12 December 2026, the owner accepted the current trusted-LAN HTTP transport
+and bearer key for the Bravia host. The TV-to-host access key is distinct from the HA/Supervisor token;
+the TV never receives that HA credential and the feed is read-only. The key and
+served private photos/notices could be observed or intercepted by another device
+with access to that LAN traffic. This does not grant HA device-control access.
+
+The accepted controls are: a random key of at least 24 characters, port 8099 kept
+on the local network without Internet forwarding, no reuse of HA tokens, and
+eventual HTTPS if a suitable local certificate route is adopted. Rotate the TV
+host key if its exposure is suspected. This is a recorded household risk
+acceptance for the current trusted network, not a claim that cleartext HTTP is
+secure.
+
+An authenticated `GET /coverage` returns only aggregate photo diagnostics:
+source supported/distinct/byte counts, excluded-format and subdirectory counts,
+published manifest count/bytes/digest, freshness, and whether the last successful
+sync covered the source. It never returns filenames or individual content IDs.
+TV diagnostics log only cached, distinct-displayed, decode-failure and pair-retry
+counts; a completed display cycle is reported by count, never by photo identity.
+
 At two minutes without successful HA retrieval, show “Notices may be out of date”
 and retain last-known unresolved notices. The TV also ages this timestamp when
 its own connection fails. An explicit stale flag or future retrieval time is
@@ -85,7 +127,7 @@ A fresh empty snapshot leaves the area blank, without an all-clear claim.
 
 ## Validation and evidence limits
 
-The feature has 37 synthetic host tests and 278 JVM assertions. The
+The feature has 37 synthetic host tests and 284 JVM assertions. The
 [validation guide](VALIDATION.md) distinguishes automated coverage from recorded
 device observations. Natural lifecycle/routing changes, real-TV overflow,
 controlled outages and restart continuity remain evidence limits, not a new

@@ -31,16 +31,24 @@ test('adapter reads only the TV view and allowlists public fields', async () => 
   assert.ok(!JSON.stringify(result).includes('private'));
 });
 
-test('grouped upgrades count distinct last-confirmed components with uncertainty', () => {
+test('grouped upgrades count only currently available components', () => {
   const item=sanitiseItems([row({key:'upgrades_available',kind:'attention',quality:'unknown',details:[
     {entity_id:'update.synthetic_a',latest_version:'2'},{entity_id:'update.synthetic_a',latest_version:'2'},
-    {entity_id:'update.synthetic_b',latest_version:'3'}]})])[0];
-  assert.equal(item.updateCount,2);assert.equal(item.title,'2 updates available · confirmation incomplete');
+    {entity_id:'update.synthetic_b',latest_version:'3'}], evidence:[
+    {entity_id:'update.synthetic_a',state:'on'}, {entity_id:'update.synthetic_a',state:'on'},
+    {entity_id:'update.synthetic_b',state:'unknown'}]})])[0];
+  assert.equal(item.updateCount,1);assert.equal(item.title,'1 known update available · some checks unavailable');
   assert.ok(!JSON.stringify(item).includes('entity_id'));
   const saved={version:1,fetchedAt:now.toISOString(),items:[item]};
   assert.deepEqual(restoreNotices(JSON.parse(JSON.stringify(saved))),saved);
   assert.equal(sanitiseItems([row({key:'upgrades_available',kind:'attention',quality:'unknown',details:[]})])[0].title,
     'Update status uncertain');
+  const missing=sanitiseItems([row({key:'upgrades_available',kind:'attention',details:[{entity_id:'update.old'}],evidence:undefined})])[0];
+  assert.equal(missing.updateCount,0);assert.equal(missing.title,'Update status uncertain');
+  const conflict=sanitiseItems([row({key:'upgrades_available',kind:'attention',details:[],evidence:[
+    {entity_id:'update.a',state:'on'},{entity_id:'update.a',state:'unknown'},
+    {entity_id:'update.b',state:'on'}]})])[0];
+  assert.equal(conflict.updateCount,1);assert.match(conflict.title,/some checks unavailable/);
 });
 
 test('HA textual schema 1 is normalised; coercible and unsupported versions stay rejected',async()=>{

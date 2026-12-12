@@ -23,14 +23,44 @@ export function photoType(bytes) {
   if (bytes.toString('ascii',0,4) === 'RIFF' && bytes.toString('ascii',8,12) === 'WEBP') return 'image/webp';
   return null;
 }
+function manifestSummary(manifest) {
+  const photos = Array.isArray(manifest?.photos) ? manifest.photos : [];
+  const ids = photos.map(photo => photo?.id).filter(id => /^[a-f0-9]{64}$/.test(id)).sort();
+  return { count: photos.length, bytes: photos.reduce((total, photo) => total + (Number.isFinite(photo?.bytes) ? photo.bytes : 0), 0),
+    digest: ids.length === photos.length ? createHash('sha256').update(JSON.stringify(ids)).digest('hex') : null };
+}
 export class Album {
-  constructor(source, data) { this.source = source; this.data = data; this.manifest = { version: 1, photos: [] }; }
-  async load() { this.manifest = await readJson(path.join(this.data, 'manifest.json'), this.manifest); }
+  constructor(source, data) {
+    this.source = source; this.data = data; this.manifest = { version: 1, photos: [] };
+    this.coverage = { checkedAt: null, source: null, manifest: null, complete: false };
+  }
+  async load() {
+    this.manifest = await readJson(path.join(this.data, 'manifest.json'), this.manifest);
+    this.coverage.manifest = manifestSummary(this.manifest);
+  }
+  markSyncFailed() {
+    this.coverage.checkedAt = new Date().toISOString();
+    this.coverage.complete = false;
+  }
   async sync() {
     await this.prune();
     const entries = await fs.readdir(this.source, { withFileTypes: true });
+    const source = { supportedFiles: 0, distinctContents: 0, supportedBytes: 0,
+      excluded: { heic: 0, videos: 0, subdirectories: 0, other: 0 } };
+    for (const entry of entries) {
+      if (entry.isDirectory()) source.excluded.subdirectories++;
+      else if (entry.isFile()) {
+        if (/\.(jpe?g|png|webp)$/i.test(entry.name)) source.supportedFiles++;
+        else if (/\.(heic|heif)$/i.test(entry.name)) source.excluded.heic++;
+        else if (/\.(mp4|mov|m4v|avi|mkv|webm|mts|m2ts|3gp|wmv)$/i.test(entry.name)) source.excluded.videos++;
+        else source.excluded.other++;
+      }
+    }
     const files = entries.filter(e => e.isFile() && /\.(jpe?g|png|webp)$/i.test(e.name)).sort((a,b) => a.name.localeCompare(b.name));
-    if (!files.length) return false; // An unmounted/empty source must not erase a working slideshow.
+    if (!files.length) {
+      this.coverage = { checkedAt: new Date().toISOString(), source, manifest: manifestSummary(this.manifest), complete: false };
+      return false; // An unmounted/empty source must not erase a working slideshow.
+    }
     if (files.length > LIMITS.count) throw Error('Album exceeds photo count limit');
     const photos = [];
     let total = 0;
@@ -51,6 +81,9 @@ export class Album {
     const manifest = { version: 1, photos };
     await atomicJson(path.join(this.data, 'manifest.json'), manifest);
     this.manifest = manifest;
+    source.distinctContents = manifest.photos.length;
+    source.supportedBytes = total;
+    this.coverage = { checkedAt: new Date().toISOString(), source, manifest: manifestSummary(manifest), complete: true };
     // In-flight clients can retry a newer manifest; their local last-good cache stays intact.
     await this.prune();
     return true;
@@ -62,6 +95,7 @@ export class Album {
       if (/^[a-f0-9]{64}$/.test(name) && !keep.has(name)) await fs.unlink(path.join(dir, name));
     }
   }
+
 }
 
 export function calendarDay(day, offset) {
@@ -183,6 +217,7 @@ export function makeServer(album, key, weather, notices = () => noticesView(null
     if (req.url === '/health') return json(200, { ok:true });
     if (!authorised(req.headers.authorization, key)) return json(401, { error:'Unauthorised' });
     if (req.url === '/manifest') return json(200, album.manifest);
+    if (req.url === '/coverage') return json(200, { version: 1, ...album.coverage });
     if (req.url === '/weather') return json(200, weather());
     if (req.url === '/notices') return json(200, notices());
     const match = /^\/photos\/([a-f0-9]{64})$/.exec(req.url);
@@ -215,7 +250,11 @@ export async function main() {
   const update = async () => {
     if (busy) return;
     busy = true;
-    try { await album.sync(); } catch { console.warn('Photo sync failed; keeping previous album'); }
+    try {
+      await album.sync();
+      console.log('Photo coverage '+JSON.stringify(album.coverage));
+    }
+    catch { album.markSyncFailed(); console.warn('Photo sync failed; keeping previous album'); }
     if (config.haToken) {
       try { const next = await fetchWeather(config,cached); await atomicJson(path.join(data,'weather.json'),next); cached = next; }
       catch { console.warn('Weather update failed; keeping previous reading'); }

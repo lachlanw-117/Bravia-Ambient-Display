@@ -32,7 +32,7 @@ and leaves an existing signed candidate alone. See [setup](docs/getting-started.
 | Check | Evidence | Limit |
 | --- | --- | --- |
 | Host tests | 37 runtime tests cover photos, weather, authenticated routes and notices | Synthetic fixtures, not a live HA installation |
-| JVM assertions | 278 assertions cover cache policy, photo layout/sequence, weather and notices | No Android storage/graphics or physical remote simulation |
+| JVM assertions | 284 assertions cover cache policy, photo layout/sequence, weather and notices | No Android storage/graphics or physical remote simulation |
 | Android build | Resources, Java, DEX and alignment; local signed builds verify signature too | No installation or firmware acceptance |
 | Packaging | Both server modules copied and syntax/import checked | Does not build/start the installed HA container |
 | Documentation | Local Markdown links/anchors and whitespace checked | External URLs are not crawled |

@@ -96,9 +96,13 @@ are not part of the check/build scripts.
 7. Verify the intended display and first-input exit, then record actual results,
    rollback identities and session settings. See [validation](../VALIDATION.md).
 
-Keep the host on a trusted LAN. HTTP is unencrypted; a key does not encrypt the
-transport. `/health` proves reachability, not HA weather/notice success. The host
-uses HA-provided runtime authentication internally without sending that token to TV.
+Keep the host on a trusted LAN and do not forward port 8099. HTTP is unencrypted;
+the TV host key is distinct from the HA token and protects feed access, but it
+does not encrypt traffic. The owner accepts this risk for the current trusted
+network because the host is read-only and a copied TV key cannot control HA.
+Rotate it if exposure is suspected, and prefer suitable HTTPS when available.
+`/health` proves reachability, not HA weather/notice success. The host uses
+HA-provided runtime authentication internally without sending that token to TV.
 
 ## Normal operation and recovery
 

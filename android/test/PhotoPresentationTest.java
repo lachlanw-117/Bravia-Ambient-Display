@@ -36,6 +36,9 @@ public final class PhotoPresentationTest {
         check(PhotoPresentation.groupSize(true,0,2,1000,1000,600,900,layout)==1,"square is not paired");
         check(PhotoPresentation.groupSize(true,0,2,600,900,0,0,layout)==1,"missing next image is not paired");
         check(PhotoPresentation.groupSize(true,0,2,600,900,600,900,new PhotoPresentation.Layout(720,1280))==1,"narrow surface avoids tiny pairs");
+        check(PhotoPresentation.nextAfterDecode(2,2,1,6)==4,"displayed portrait pair advances two");
+        check(PhotoPresentation.nextAfterDecode(2,2,0,6)==3,"failed second portrait retries next");
+        check(PhotoPresentation.nextAfterDecode(4,2,0,6)==5,"failed second portrait does not wrap early");
         int[] small=PhotoPresentation.decodeSize(32,16,layout.slot(0,1));
         check(small[0]==32&&small[1]==16,"small source keeps native resolution");
         boolean rejected=false;

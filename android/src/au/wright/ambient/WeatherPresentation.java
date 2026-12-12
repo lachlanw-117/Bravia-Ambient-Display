@@ -26,7 +26,7 @@ public final class WeatherPresentation {
         catch(Exception ignored){return -1;}
     }
     public static String ageLabel(long seconds) {
-        if(seconds<0)return "Check time unavailable";
+        if(seconds<0)return "Last check time unknown";
         if(seconds<60)return "Checked just now";
         if(seconds<3600)return "Checked "+seconds/60+" min ago";
         if(seconds<86400)return "Checked "+seconds/3600+" hr ago";
@@ -40,12 +40,13 @@ public final class WeatherPresentation {
             if(value<0)oldest=-1;else if(oldest>=0)oldest=Math.max(oldest,value);
             forecastCached|=row.cached||value<0||value>21600;
         }
-        if(cached)return ageLabel(oldest)+" · Weather check delayed";
-        if(forecastCached)return ageLabel(oldest)+" · Forecast check delayed";
+        if(cached)return ageLabel(oldest)+" · Using earlier weather";
+        if(forecastCached)return ageLabel(oldest)+" · Using earlier forecast";
+        if(today==null||tomorrow==null)return ageLabel(oldest)+" · Waiting for forecast";
         return ageLabel(oldest);
     }
     public static String condition(String code) {
-        if(code==null)return "Forecast unavailable";
+        if(code==null)return "No forecast at the moment";
         switch(code) {
             case "partlycloudy":return "Partly cloudy";
             case "clear-night":return "Clear night";
@@ -61,7 +62,7 @@ public final class WeatherPresentation {
             case "snowy":return "Snowy";
             case "sunny":return "Sunny";
             case "windy":return "Windy";
-            default:return "Forecast unavailable";
+            default:return "No forecast at the moment";
         }
     }
     public static String range(Forecast row) {

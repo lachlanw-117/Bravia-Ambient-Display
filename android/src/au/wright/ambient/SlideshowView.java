@@ -9,6 +9,7 @@ import android.widget.*;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Two bounded photo scenes; the independent information panel never crossfades. */
 public final class SlideshowView extends FrameLayout {
@@ -26,13 +27,19 @@ public final class SlideshowView extends FrameLayout {
     private int front;
     private boolean photoQueued;
     private Sequence sequence;
+    private final Set<String> displayed=new CopyOnWriteArraySet<>();
+    private final AtomicInteger decodeFailures=new AtomicInteger();
+    private final AtomicInteger pairRetries=new AtomicInteger();
     private static final class Sequence {
         List<String> album=Collections.emptyList();int index;String nextId,lastId;
         Sequence(String nextId,String lastId){this.nextId=nextId;this.lastId=lastId;}
     }
     private static final class DecodedScene {
         final PhotoSceneView.Scene scene;final String nextId,lastId;
-        DecodedScene(PhotoSceneView.Scene scene,String nextId,String lastId){this.scene=scene;this.nextId=nextId;this.lastId=lastId;}
+        final List<String> displayedIds;
+        DecodedScene(PhotoSceneView.Scene scene,String nextId,String lastId,List<String> displayedIds){
+            this.scene=scene;this.nextId=nextId;this.lastId=lastId;this.displayedIds=displayedIds;
+        }
     }
     private static final class Source {
         final File file;
@@ -72,12 +79,19 @@ public final class SlideshowView extends FrameLayout {
         android.content.SharedPreferences playback=getContext().getSharedPreferences("playback",Context.MODE_PRIVATE);
         sequence=new Sequence(playback.getString("next_photo",null),playback.getString("last_photo",null));
         front=0;photoQueued=false;photoStatus="Waiting for photos";
+        displayed.clear();decodeFailures.set(0);pairRetries.set(0);
         photoWorker=Executors.newSingleThreadScheduledExecutor();weatherWorker=Executors.newSingleThreadScheduledExecutor();
         noticeWorker=Executors.newSingleThreadScheduledExecutor();
         decoder=Executors.newSingleThreadExecutor();handler.post(tick);handler.post(advance);
         photoWorker.scheduleWithFixedDelay(()->{
             if(!running||ticket!=generation)return;
-            try {store.sync();if(ticket==generation)photoStatus="Photos ready";}
+            try {
+                store.sync();
+                if(ticket==generation) {
+                    photoStatus="Photos ready";
+                    reportPhotos();
+                }
+            }
             catch(Exception ignored){if(ticket==generation)photoStatus="Waiting for the photo host";}
         },0,300,TimeUnit.SECONDS);
         weatherWorker.scheduleWithFixedDelay(()->{
@@ -115,7 +129,9 @@ public final class SlideshowView extends FrameLayout {
                 if(!running||ticket!=generation){if(decoded!=null)decoded.scene.recycle();return;}
                 photoQueued=false;
                 if(decoded!=null) {
+                    displayed.addAll(decoded.displayedIds);
                     show(decoded.scene,ticket);
+                    reportPhotos();
                     // Persist only a scene that starts displaying, never a decoded/stale job.
                     getContext().getSharedPreferences("playback",Context.MODE_PRIVATE).edit()
                         .putString("next_photo",decoded.nextId).putString("last_photo",decoded.lastId).apply();
@@ -129,6 +145,7 @@ public final class SlideshowView extends FrameLayout {
         List<String> photos=store.photos();
         if(!photos.equals(cursor.album)) {
             cursor.album=photos;cursor.index=PhotoPresentation.resumeIndex(photos,cursor.nextId,cursor.lastId);
+            displayed.clear();decodeFailures.set(0);pairRetries.set(0);
         }
         for(int attempt=0;attempt<photos.size()&&!Thread.currentThread().isInterrupted();attempt++) {
             int index=cursor.index;
@@ -142,16 +159,21 @@ public final class SlideshowView extends FrameLayout {
                 int count=PhotoPresentation.groupSize(pairs,index,photos.size(),source.width,source.height,
                     next==null?0:next.width,next==null?0:next.height,layout);
                 first=decode(source,layout.slot(0,count));
-                if(first==null)continue;
+                if(first==null){decodeFailures.incrementAndGet();continue;}
                 if(count==2) {
-                    // A failed second image is skipped without losing or reordering the first.
-                    cursor.index=PhotoPresentation.nextIndex(index,2,photos.size());
-                    try {second=decode(next,layout.slot(1,2));}catch(IOException|OutOfMemoryError ignored){}
+                    try {second=decode(next,layout.slot(1,2));}
+                    catch(IOException|OutOfMemoryError ignored){}
+                    cursor.index=PhotoPresentation.nextAfterDecode(index,2,second==null?0:1,photos.size());
+                    if(second==null){decodeFailures.incrementAndGet();pairRetries.incrementAndGet();}
                 }
                 if(Thread.currentThread().isInterrupted()){first.recycle();if(second!=null)second.recycle();return null;}
                 cursor.nextId=photos.get(cursor.index);cursor.lastId=photos.get(second==null?index:index+1);
-                return new DecodedScene(new PhotoSceneView.Scene(second==null?new Bitmap[]{first}:new Bitmap[]{first,second}),cursor.nextId,cursor.lastId);
+                List<String> displayedIds=second==null?Collections.singletonList(photos.get(index))
+                    :Arrays.asList(photos.get(index),photos.get(index+1));
+                return new DecodedScene(new PhotoSceneView.Scene(second==null?new Bitmap[]{first}:new Bitmap[]{first,second}),
+                    cursor.nextId,cursor.lastId,displayedIds);
             } catch(IOException|RuntimeException|OutOfMemoryError ignored) {
+                decodeFailures.incrementAndGet();
                 if(first!=null)first.recycle();if(second!=null)second.recycle();
             }
         }
@@ -193,5 +215,11 @@ public final class SlideshowView extends FrameLayout {
         scenes[old].animate().alpha(0f).setDuration(1500).withEndAction(()->{
             if(ticket==generation&&front!=old)scenes[old].clear();
         }).start();front=next;
+    }
+    private void reportPhotos() {
+        int cached=store.photos().size();
+        android.util.Log.i("AmbientPhotos","cached="+cached+" displayedUnique="+displayed.size()+
+            " decodeFailures="+decodeFailures.get()+" pairRetries="+pairRetries.get()+
+            " coverageComplete="+(cached>0&&displayed.size()>=cached));
     }
 }
