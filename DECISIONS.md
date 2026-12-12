@@ -37,9 +37,11 @@ events still expire at HA's deadline. See the [notice contract](HOUSEHOLD_ALERTS
 
 Accepted main and installed revisions are recorded separately. Runtime changes
 need an approved exact-revision trial and scoped acceptance before merge approval;
-documentation needs review and local checks. The notice PR stays open and
-unmerged by request. ADB is unnecessary for ordinary operation, but the owner's
-14 November instruction explicitly leaves it enabled. See [maintenance](MAINTENANCE.md).
+documentation needs review and local checks. The notice trial merged through
+PR #8 on 18 November after its scoped visual acceptance; this did not promote
+unperformed checks to passes. ADB is unnecessary for ordinary operation, but the
+owner explicitly re-enabled it on 12 December and requires confirmation before
+disabling it. See [maintenance](MAINTENANCE.md).
 
 ## Historical decision references
 

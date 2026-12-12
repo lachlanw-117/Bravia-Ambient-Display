@@ -32,14 +32,17 @@ no published APK release.
 | Baseline | Recorded state on 21 November 2026 |
 | --- | --- |
 | Accepted `main` | `0067d25`: photos, weather, home-style layout and display-only household notices; PR #8 merged on 18 November |
-| Last recorded host install (14 November) | `37ce0ad`: photo/weather feed and corrected HA notice adapter |
+| Current host trial (12 December) | `ce2187f`: aggregate photo coverage and current-evidence notice wording; PR #12 remains open |
 | Last recorded TV acceptance (14 November) | Android source `fc28daf`; photo/weather and both natural notice rows visually confirmed |
+| Current TV trial (12 December) | Signed candidate `945234027CA0…71099` installed in place; source/manifest/cache counts matched 147, with zero decode failures observed; candidate remains open for wording and lifecycle acceptance |
 | Notice acceptance still open | Broader lifecycle, routing, grouping, expiry, real-TV overflow, restart, outage/recovery and remote/idle checks remain outstanding; see [the notice trial](HOUSEHOLD_ALERTS.md) |
 
 The recorded device is a Sony X90K on Android 12, with a Pi 5 running HA OS.
 Other models and firmware are not certified. Installed hashes, scoped acceptance
 and limitations are in the [notice trial](HOUSEHOLD_ALERTS.md). ADB was explicitly
-left enabled by the owner; ordinary operation does not require it.
+enabled for investigation by the owner on 12 December, after the owner reported
+previously disabling it. Confirm before disabling it; see
+[maintenance](MAINTENANCE.md). Ordinary operation does not require it.
 
 ## Architecture and design choices
 
@@ -90,11 +93,12 @@ The Bravia app alone does not supply household source rules.
 
 ## Validation and limits
 
-The latest runtime record has **37 synthetic host tests and 278 JVM assertions**,
+The latest runtime record has **37 synthetic host tests and 284 JVM assertions**,
 plus local Android build/signature checks and scoped household acceptance. The
-workflows on this branch add local Markdown checks and an unsigned Android build.
-See [PR #9 checks](https://github.com/lachlanw-117/Bravia-Ambient-Display/pull/9/checks)
-for hosted results against its exact source revision. Compilation is not Sony input testing.
+workflows include local Markdown checks and an unsigned Android build.
+[PR #12 checks](https://github.com/lachlanw-117/Bravia-Ambient-Display/pull/12/checks)
+pass against `ce2187f`; its live device trial remains separately scoped.
+Compilation is not Sony input testing.
 
 Album maintenance uses manual exports, with no unattended Google Photos sync.
 JPEG, PNG and WebP are supported: one album, 250 photos, 8 MiB per photo and

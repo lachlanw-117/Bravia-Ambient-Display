@@ -49,12 +49,12 @@ checks do not require device deployment or additional household acceptance.
 
 ## Boundaries
 
-PR #8 remains open and unmerged. The original refresh scope was local only;
-on 14 November the owner subsequently approved committing the documentation
-tidy-up, pushing the polish branch and opening its PR to exercise Windows CI.
-The PR targets `feature/household-alerts` to exclude its existing runtime diff.
-No merge, release or visibility change is authorised. The separate Google Docs
-review guide was updated at the owner's request with the optional-journey step.
+At the recorded 14 November checkpoint, PR #8 remained open and unmerged.
+That historical statement is preserved below the final outcome: #8 merged on
+18 November. The original refresh scope was local only; the owner subsequently
+approved committing the documentation tidy-up, pushing the polish branch and
+opening PR #9, which also merged. The separate Google Docs review guide was
+updated at the owner's request with the optional-journey step.
 
 No TV/HA actions are performed. ADB remains enabled under the owner's explicit
 instruction. The unrelated untracked `HOME_SCREEN_ADS.md` remains untouched.

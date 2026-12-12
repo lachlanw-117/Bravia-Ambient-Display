@@ -24,6 +24,11 @@ Read [AGENTS.md](AGENTS.md) before acting.
    merge approval, merge the accepted work and retire the incorporated branch.
    A runtime change after testing requires appropriate retesting of that revision.
 
+After a PR merges into `main`, delete its remote source branch unless it is
+explicitly retained for active work or device acceptance. Never delete `main`;
+keep unrelated unmerged or active branches. This cleanup is a repository-hygiene
+step and does not merge, deploy or accept any remaining revision.
+
 Documentation-only changes use review and relevant local checks without an
 unnecessary device deployment. Local/CI success alone never establishes physical
 acceptance. Deployment approval and merge approval remain separate. This sequence

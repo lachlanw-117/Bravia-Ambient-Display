@@ -62,8 +62,9 @@ evidence; [current notice guidance](../HOUSEHOLD_ALERTS.md) describes the contra
 ## Keep the outcome separate from the record
 
 Photos, weather and household notices meet the owner's current needs. The notice
-PR remains deliberately unmerged. [Validation](../VALIDATION.md) identifies what
-was tested and what remains unverified without turning those limits into new phases.
+work merged through PR #8 after scoped visual acceptance. [Validation](../VALIDATION.md)
+identifies what was tested and what remains unverified without turning those
+limits into new phases.
 
 The [archive index](history/README.md) holds detailed trials and superseded plans.
 They explain the journey without becoming the setup guide. The sole future
