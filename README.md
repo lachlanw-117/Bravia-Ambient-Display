@@ -29,7 +29,7 @@ The photo/weather/notice display is on `main` and meets the household's current
 needs. Source review, installation and acceptance are separate records. There is
 no published APK release.
 
-| Baseline | Recorded state on 21 November 2026 |
+| Baseline | Recorded state through 12 December 2026 |
 | --- | --- |
 | Accepted `main` | `0067d25`: photos, weather, home-style layout and display-only household notices; PR #8 merged on 18 November |
 | Current host trial (12 December) | `ce2187f`: aggregate photo coverage and current-evidence notice wording; PR #12 remains open |
