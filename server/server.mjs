@@ -250,7 +250,10 @@ export async function main() {
   const update = async () => {
     if (busy) return;
     busy = true;
-    try { await album.sync(); }
+    try {
+      await album.sync();
+      console.log('Photo coverage '+JSON.stringify(album.coverage));
+    }
     catch { album.markSyncFailed(); console.warn('Photo sync failed; keeping previous album'); }
     if (config.haToken) {
       try { const next = await fetchWeather(config,cached); await atomicJson(path.join(data,'weather.json'),next); cached = next; }
