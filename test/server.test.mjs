@@ -18,12 +18,18 @@ test('photo import is content-addressed, deduplicated and survives restart',asyn
   await album.sync(); assert.equal(album.manifest.photos.length,1);
   const next=new Album(source,album.data); await next.load();
   assert.deepEqual(next.manifest,album.manifest);
+  assert.equal(album.coverage.complete,true);
+  assert.equal(album.coverage.source.supportedFiles,2);
+  assert.equal(album.coverage.source.distinctContents,1);
+  assert.equal(album.coverage.manifest.count,1);
+  assert.equal(album.coverage.manifest.digest.length,64);
 });
 test('failed or empty synchronisation keeps the previous album',async t=>{
   const {album,source}=await fixture(t); await fs.writeFile(path.join(source,'a.png'),png); await album.sync();
   const previous=structuredClone(album.manifest);
   await fs.writeFile(path.join(source,'broken.jpg'),'not an image');
-  await assert.rejects(album.sync()); assert.deepEqual(album.manifest,previous);
+  await assert.rejects(album.sync()); album.markSyncFailed();
+  assert.equal(album.coverage.complete,false); assert.deepEqual(album.manifest,previous);
   await fs.unlink(path.join(source,'broken.jpg')); await fs.unlink(path.join(source,'a.png'));
   assert.equal(await album.sync(),false); assert.deepEqual(album.manifest,previous);
 });
@@ -55,6 +61,7 @@ test('API requires a key, rejects writes/traversal and serves only declared phot
   t.after(()=>new Promise(resolve=>server.close(resolve)));
   const root=`http://127.0.0.1:${server.address().port}`;
   assert.equal((await fetch(root+'/manifest')).status,401);
+  assert.equal((await fetch(root+'/coverage')).status,401);
   const headers={Authorization:'Bearer '+key};
   assert.equal((await fetch(root+'/manifest',{method:'POST',headers})).status,405);
   assert.equal((await fetch(root+'/photos/..%2fweather.json',{headers})).status,404);
@@ -62,6 +69,10 @@ test('API requires a key, rejects writes/traversal and serves only declared phot
   const manifest=await (await fetch(root+'/manifest',{headers})).json();
   const bytes=Buffer.from(await (await fetch(root+'/photos/'+manifest.photos[0].id,{headers})).arrayBuffer());
   assert.deepEqual(bytes,png);
+  const coverage=await (await fetch(root+'/coverage',{headers})).json();
+  assert.equal(coverage.source.distinctContents,1);
+  assert.equal(coverage.manifest.count,1);
+  assert.equal(coverage.complete,true);
 });
 test('Sydney local date selects today, never tomorrow at UTC midnight',()=>{
   const rows=[{datetime:'2026-11-06T23:00:00Z',temperature:21,templow:11},{datetime:'2026-11-07T23:00:00Z',temperature:25,templow:12}];

@@ -41,6 +41,10 @@ public final class PhotoPresentation {
             throw new IllegalArgumentException("Invalid sequence");
         return (index+taken)%total;
     }
+    public static int nextAfterDecode(int index,int planned,int displayedSecond,int total) {
+        if(planned!=2||displayedSecond<0||displayedSecond>1)throw new IllegalArgumentException("Invalid pair result");
+        return nextIndex(index,displayedSecond==1?2:1,total);
+    }
     public static Box fit(int width,int height,Box box) {
         if(width<=0||height<=0||box.width<=0||box.height<=0)throw new IllegalArgumentException("Invalid image bounds");
         float scale=Math.min(box.width/width,box.height/height);

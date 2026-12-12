@@ -26,9 +26,12 @@ public final class WeatherPresentationTest {
         check(WeatherPresentation.ageLabel(120).equals("Checked 2 min ago"),"check wording");
         check(WeatherPresentation.freshness(now.toString(),false,today,tomorrow,now).equals("Checked just now"),"fresh checks");
         Forecast retained=new Forecast(tomorrow.date,tomorrow.condition,21d,14d,now.minusSeconds(900).toString(),true);
-        check(WeatherPresentation.freshness(now.toString(),false,today,retained,now).equals("Checked 15 min ago · Forecast check delayed"),"fresh temperature cannot conceal retained forecast");
-        check(WeatherPresentation.freshness(now.toString(),true,today,tomorrow,now).contains("Weather check delayed"),"stale report retained");
-        check(WeatherPresentation.condition("unknown").equals("Forecast unavailable"),"unknown is explicit");
+        check(WeatherPresentation.freshness(now.toString(),false,today,retained,now).equals("Checked 15 min ago · Using earlier forecast"),"fresh temperature cannot conceal retained forecast");
+        check(WeatherPresentation.freshness(now.toString(),true,today,tomorrow,now).contains("Using earlier weather"),"stale report retained");
+        check(WeatherPresentation.condition("unknown").equals("No forecast at the moment"),"unknown is explicit");
+        check(WeatherPresentation.freshness(now.toString(),false,null,null,now).contains("Waiting for forecast"),"fresh observation cannot conceal both missing dates after an outage");
+        check(WeatherPresentation.freshness(now.toString(),false,today,null,now).contains("Waiting for forecast"),"missing tomorrow remains explicit");
+        check(WeatherPresentation.freshness(now.toString(),false,null,tomorrow,now).contains("Waiting for forecast"),"missing today remains explicit");
         check(WeatherPresentation.condition("lightning-rainy").equals("Thunderstorms"),"bounded long condition");
         check(WeatherPresentation.range(tomorrow).equals("High 21°"),"missing low is omitted, never fabricated");
         check(WeatherPresentation.range(today).equals("High 19°   Low 11°"),"both actual forecast values retained");
@@ -36,7 +39,7 @@ public final class WeatherPresentationTest {
         check(WeatherPresentation.range(new Forecast(today.date,null,0d,0d,null,false)).equals("High 0°   Low 0°"),"real zero is not missing");
         check(WeatherPresentation.range(new Forecast(today.date,null,Double.NaN,Double.POSITIVE_INFINITY,null,false)).isEmpty(),"nonfinite values are not displayed");
         check(WeatherPresentation.range(null).isEmpty(),"missing day no range");
-        check(WeatherPresentation.freshness("bad",false,today,tomorrow,now).equals("Check time unavailable"),"unknown check time");
+        check(WeatherPresentation.freshness("bad",false,today,tomorrow,now).equals("Last check time unknown"),"unknown check time");
         System.out.println("PASS "+assertions+" weather date, provenance and freshness assertions");
     }
 }

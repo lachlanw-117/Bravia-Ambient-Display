@@ -16,7 +16,7 @@ final class InformationPanel extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect=new RectF();
     private WeatherPresentation.Forecast today,tomorrow;
-    private String clock="",period="",weekday="",date="",temperature="\u2014",status="";
+    private String clock="",period="",weekday="",date="",temperature="\u2014",status="",observationLabel="NOW";
     private final Typeface light=Typeface.create("sans-serif-light",Typeface.NORMAL);
     private final Typeface normal=Typeface.create("sans-serif",Typeface.NORMAL);
     private String lastContent="";
@@ -69,10 +69,11 @@ final class InformationPanel extends View {
         long fetchedAge=WeatherPresentation.age(weather.optString("fetchedAt",null),instant);
         long reportAge=WeatherPresentation.age(weather.optString("haReportedAt",weather.optString("observedAt",null)),instant);
         boolean stale=weather.optBoolean("stale",true)||fetchedAge<0||fetchedAge>1800||reportAge<0||reportAge>10800;
+        observationLabel=available&&stale?"LAST KNOWN":"NOW";
         if(stale&&newWeather)android.util.Log.w("AmbientWeather","Freshness: checkAgeSeconds="+fetchedAge+
             " reportAgeSeconds="+reportAge+" feedStale="+weather.optBoolean("stale",true));
         status=!available?"Waiting for weather":WeatherPresentation.freshness(weather.optString("fetchedAt",null),stale,today,tomorrow,instant);
-        String content=weekday+" "+date+" "+clock+" "+period+" Now "+temperature+
+        String content=weekday+" "+date+" "+clock+" "+period+" "+observationLabel+" "+temperature+
             " Today "+forecastContent(today)+" Tomorrow "+forecastContent(tomorrow)+" "+status;
         if(!content.equals(lastContent)){lastContent=content;accessibility();invalidate();}
     }
@@ -102,7 +103,7 @@ final class InformationPanel extends View {
         float clockWidth=paint.measureText(clock);
         text(canvas,clock,x,h*0.16f,h*0.078f,w,0xff30342f,light);
         text(canvas,period,x+clockWidth+12,h*0.16f,h*0.023f,Math.max(1,w-clockWidth-12),0xff60665c,normal);
-        text(canvas,"NOW",x,h*0.212f,h*0.018f,w,0xff60665c,normal);
+        text(canvas,observationLabel,x,h*0.212f,h*0.018f,w,0xff60665c,normal);
         text(canvas,temperature,x,h*0.284f,h*0.07f,w,0xff30342f,light);
         float todayEnd=forecast(canvas,"TODAY",today,x,h*0.344f,h,w);
         float tomorrowEnd=forecast(canvas,"TOMORROW",tomorrow,x,Math.max(h*0.444f,todayEnd+h*0.04f),h,w);
@@ -132,7 +133,7 @@ final class InformationPanel extends View {
     private float forecast(Canvas canvas,String label,WeatherPresentation.Forecast row,float x,float baseline,float h,float w) {
         text(canvas,label,x,baseline,h*0.018f,w,0xff60665c,normal);
         String forecastCode=row==null?null:row.condition;
-        boolean icon=!WeatherPresentation.condition(forecastCode).equals("Forecast unavailable");
+        boolean icon=!WeatherPresentation.condition(forecastCode).equals("No forecast at the moment");
         if(icon)glyph(canvas,x,baseline+h*0.005f,h*0.028f,forecastCode);
         float inset=icon?h*0.043f:0;
         float end=paragraph(canvas,WeatherPresentation.condition(forecastCode),x+inset,baseline+h*0.03f,h*0.022f,w-inset,0xff30342f,false);

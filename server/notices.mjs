@@ -35,10 +35,25 @@ export function sanitiseItems(items) {
       expiresAt: row.kind === 'event' ? stamp(row.display_until) : null, quality: row.quality };
     if (row.key === 'upgrades_available') {
       if (!Array.isArray(row.details) || row.details.length > 256) throw Error('Invalid upgrade details');
-      const components = new Set(row.details.map(detail => text(detail?.entity_id, 256)));
-      item.updateCount = components.size;
-      item.title = item.updateCount ? `${item.updateCount} update${item.updateCount === 1 ? '' : 's'} available` : 'Update status uncertain';
-      if (item.updateCount && item.quality !== 'valid') item.title += ' · confirmation incomplete';
+      row.details.forEach(detail => text(detail?.entity_id, 256));
+      // Retained details may describe an entity whose current state is unknown.
+      // Only current, unambiguous evidence can establish an available update.
+      const states = new Map(); let invalidEvidence = false;
+      if (Array.isArray(row.evidence) && row.evidence.length <= 256) {
+        for (const entry of row.evidence) {
+          if (typeof entry?.entity_id !== 'string' || !entry.entity_id.trim() || typeof entry.state !== 'string') {
+            invalidEvidence = true; continue;
+          }
+          const previous = states.get(entry.entity_id);
+          states.set(entry.entity_id, previous === undefined || previous === entry.state ? entry.state : null);
+        }
+      }
+      item.updateCount = [...states.values()].filter(state => state === 'on').length;
+      const incomplete = item.quality !== 'valid' || invalidEvidence || !Array.isArray(row.evidence) ||
+        row.evidence.length === 0 || row.evidence.length > 256 ||
+        [...states.values()].some(state => state !== 'on' && state !== 'off');
+      item.title = item.updateCount ? `${item.updateCount} known update${item.updateCount === 1 ? '' : 's'} available` : 'Update status uncertain';
+      if (item.updateCount && incomplete) item.title += ' · some checks unavailable';
     }
     return item;
   });
